@@ -1,0 +1,16 @@
+# Domain universes are large (168MB for 10M) and fully regenerable:
+#   python scripts/cc_domain_universe.py --top 10000000 --out universe_10m.txt
+universe_*.txt
+domain_universe.txt
+*.csv.state
+sweep_*.pid
+
+# Raw source dumps
+tranco.zip
+*.gz
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
