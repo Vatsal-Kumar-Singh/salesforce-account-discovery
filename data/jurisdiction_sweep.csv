@@ -1,0 +1,9 @@
+﻿domain,country,geo_confidence,geo_evidence
+amerisourcebergen.com,US,high,governing law: US
+appgate.com,US,high,governing law: US
+gmfinancial.com,US,high,governing law: US
+acenursing.org,US,high,governing law: US
+navigaglobal.com,AMBIGUOUS_MULTI,,"offices in GB,US"
+netsweeper.com,CA,high,governing law: CA
+prenuvo.com,AMBIGUOUS_MULTI,,"conflicting jurisdictions: GB,US"
+satrangtech.com,AMBIGUOUS_MULTI,,"offices in GB,IN"

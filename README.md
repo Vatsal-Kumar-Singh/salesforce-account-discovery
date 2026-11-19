@@ -150,3 +150,78 @@ posting. That evidence is what makes the outbound land.
 Full methodology, including the vendor teardown (how BuiltWith, HG Insights
 and ZoomInfo actually source this) and every calibration run, is in
 [`docs/FINDINGS.md`](docs/FINDINGS.md).
+
+---
+
+## Geography: which of them are North American
+
+A second, independent question: of the confirmed customers, which are
+headquartered in the US or Canada. Current answer: **2,346** (2,079 US,
+267 Canada), 2,333 of them high-confidence.
+
+### The mistake worth not repeating
+
+Four web-scraping approaches were built and measured against 20 companies with
+verified headquarters. **All of them found offices, not headquarters.**
+
+| Approach | Decided | Correct | Wrong |
+|---|---:|---:|---:|
+| Address / postal-code matching | 9/20 | 44% | 5 |
+| + governing law, + Impressum | 5/20 | 80% | 1 |
+| + footer-link following | 4/20 | 50% | 2 |
+| Governing law only | 2/20 | 100% | 0 |
+
+Stripe resolved to Singapore. Atlassian to San Francisco. Spotify to Toronto.
+Every one a real address on a real page, and every one wrong, because a
+multinational publishes every office it has and the HTML never says which is
+home. The strongest-*looking* signals were the most misleading.
+
+One bug deserves its own line: **a Canadian postal-code regex also matches hex
+colour codes.** `E0E0E0` is a valid `A1A1A1` shape, so companies were being
+tagged Canadian based on their stylesheets.
+
+### What actually works
+
+Registries record a *declared* headquarters, which is the distinction scraping
+could never make.
+
+| Source | Decided | Notes |
+|---|---:|---|
+| **TLD rules** | 2,636 | `.edu`/`.gov`/`.mil`/`.us` are US-administered; `.ca` is Canada; any other ccTLD rules NA out |
+| **Wikidata P159** | 1,888 | Literally "headquarters location". 100% correct on the ground-truth set at 80% coverage |
+| **GLEIF LEI registry** | 1,348 | Registered legal address for 3.5M entities. Reaches the mid-market Wikidata misses |
+| Jurisdiction scrape | in progress | Governing-law clause only, ~10% yield, 100% precision |
+
+The sources turned out to be complementary rather than redundant: Wikidata
+covers notable organisations, GLEIF covers the long tail, and they disagree
+almost never.
+
+### Ordering matters
+
+Registry verdicts always beat scraped ones, and any company resolving to two
+or more countries is reported `AMBIGUOUS_MULTI` rather than guessed. That
+conflict rule is what took precision from 44% to 100%.
+
+### Dead ends, measured
+
+- **RDAP / WHOIS registrant country** — 0 of 21 that answered carried a
+  country. Registrars now redact globally, not just under GDPR.
+- **Portal-page probing** — the external links are CDN and analytics hosts;
+  the `lang` attribute is Salesforce's own `en-US` default.
+- **IP geolocation** — never attempted. It reports where Cloudflare terminates
+  the connection, which on this list is confidently wrong.
+- **SEC EDGAR** — 4% name-match rate, and includes foreign filers (Komatsu,
+  Shiseido), so each hit needs a second call to be usable.
+
+### Honest limit
+
+**2,346 is a floor, not a count.** 8,319 companies have no country yet: 4,543
+have a domain but appear in no registry (too small), and 3,776 never resolved
+to a domain at all. Absence from the North America file does not mean a
+company is outside North America.
+
+```bash
+python scripts/geo_wikidata.py --in confirmed.csv --out geo.csv --hq wd_hq.csv
+python scripts/geo_gleif.py --zip gleif_lei2.zip --in geo.csv --out geo2.csv
+python scripts/make_na_workbook.py --in geo2.csv --out North-America.xlsx
+```

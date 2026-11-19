@@ -14,3 +14,13 @@ __pycache__/
 .venv/
 venv/
 .env
+
+# Intermediate cascade stages. The pipeline is reproducible from
+# confirmed_salesforce_companies.csv plus the scripts, so only the master
+# input and the final geo state are worth versioning.
+data/geo_stage1.csv
+data/geo_resolved.csv
+data/geo_tld2.csv
+data/geo_with_resolved_domains.csv
+data/geo_final.csv
+data/_*
