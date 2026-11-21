@@ -24,3 +24,4 @@ data/geo_tld2.csv
 data/geo_with_resolved_domains.csv
 data/geo_final.csv
 data/_*
+data/geo_wd.csv
