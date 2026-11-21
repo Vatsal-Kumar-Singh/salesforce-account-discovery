@@ -27,9 +27,15 @@ Usage:
     python geo_jurisdiction.py --in confirmed.csv --out geo.csv --workers 20
     python geo_jurisdiction.py --in confirmed.csv --out geo.csv --selftest
 """
-import argparse, csv, gzip, os, re, ssl, sys, urllib.parse, urllib.request
+import argparse, csv, gzip, os, re, socket, ssl, sys, threading
+import urllib.parse, urllib.request
 import concurrent.futures as cf
 from urllib.robotparser import RobotFileParser
+
+# Backstop against a socket that never returns. Every fetch below passes its
+# own timeout, but a library call that forgets one would otherwise block its
+# worker thread forever, and a thread pool only has so many threads to lose.
+socket.setdefaulttimeout(15)
 
 _contact = os.environ.get("CRAWLER_CONTACT", "").strip()
 UA = ("Mozilla/5.0 (compatible; SalesforceAccountResearch/1.0"
@@ -145,18 +151,44 @@ def decide(jur, addr, impressum):
 _ROBOTS = {}
 
 
+_ROBOTS_LOCK = threading.Lock()
+
+
+def _read_robots(root):
+    """Fetch and parse robots.txt under a timeout we control.
+
+    RobotFileParser.read() calls urlopen with NO timeout, so a host that
+    accepts the connection and then says nothing blocks the calling thread
+    forever. In a 24-thread pool that is fatal rather than slow: every such
+    host costs a worker permanently, and once they are all gone the sweep
+    stops dead while still looking alive. That is exactly what happened -
+    11,993 domains, 85 minutes, fewer than 50 processed.
+    """
+    rp = RobotFileParser()
+    rp.set_url(root + "/robots.txt")
+    try:
+        req = urllib.request.Request(root + "/robots.txt", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=5, context=CTX) as r:
+            body = r.read(100_000).decode("utf-8", "ignore")
+        rp.parse(body.splitlines())
+        return rp
+    except Exception:
+        # Unreachable or unparseable robots.txt is not a disallow. Treat it
+        # the way a browser does and carry on.
+        return False
+
+
 def robots_ok(url):
     try:
         p = urllib.parse.urlparse(url)
         root = "{}://{}".format(p.scheme, p.netloc)
-        rp = _ROBOTS.get(root)
-        if rp is None:
-            rp = RobotFileParser(); rp.set_url(root + "/robots.txt")
-            try:
-                rp.read()
-            except Exception:
-                rp = False
-            _ROBOTS[root] = rp
+        with _ROBOTS_LOCK:
+            rp = _ROBOTS.get(root)
+            pending = root not in _ROBOTS
+        if pending:
+            rp = _read_robots(root)
+            with _ROBOTS_LOCK:
+                _ROBOTS[root] = rp
         return True if rp is False else rp.can_fetch(UA, url)
     except Exception:
         return True
