@@ -292,6 +292,7 @@ connectivegroup,connectivegroup.ca,CA,high,.ca country TLD,Salesforce-hosted por
 coveo,coveo.com,CA,high,Wikidata HQ: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://coveo.my.site.com/connect/s/question/0D50d00006A04eBCAR/what-happens-with-my-machine-learning-when-upgrading-from-coveo-41-to-coveo-5
 crandallu,crandallu.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot931593
 cranksoftware,cranksoftware.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot891721
+creativebc,creativebc.com,CA,high,governing law: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://creativebc.lightning.force.com/robots.txt
 cvca,cvca.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot782633
 cyberagent,cyberagent.com,CA,high,GLEIF registered address: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/cyberagent/
 das,das.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot136371
@@ -329,6 +330,7 @@ georgiancollege,georgiancollege.ca,CA,high,.ca country TLD,Pardot verification p
 getsensibill,getsensibill.com,CA,high,governing law: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot811613
 globalvision,globalvision.co,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot764203
 globalvisioninc,globalvisioninc.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot764203
+globeandmail,globeandmail.com,CA,high,governing law: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://globeandmail.my.site.com/ESWGlobeandMailChatAs1761748949046vforce/robots.txt
 greenfield,greenfield.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot855793
 guardiancapital,guardiancapital.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,"Pardot verification record in DNS: pardot1068902,pardot1102063"
 hec,hec.ca,CA,high,.ca country TLD,Pardot verification published,,0,"Pardot verification record in DNS: pardot763713,pardot903781,pardot963983"
@@ -359,6 +361,7 @@ lambtoncollege,lambtoncollege.ca,CA,high,.ca country TLD,Pardot verification pub
 lethbridgecollege,lethbridgecollege.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot926733
 leucan,leucan.qc.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot928093
 levelvf,levelvf.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot468821
+loblaw,loblaw.com,CA,high,governing law: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://loblaw.force.com/PCoptimumsupport/s/
 logrhythm,logrhythm.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://logrhythm.my.site.com/CustomForgotPassword
 loopio,loopio.com,CA,high,GLEIF registered address: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot278942 || Salesforce customer story: https://www.salesforce.com/customer-stories/loopio/
 lyricfind,lyricfind.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot919603
@@ -392,6 +395,7 @@ openingminds,openingminds.org,CA,high,governing law: CA,Pardot verification publ
 optiwave,optiwave.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot1055483
 parkland,parkland.com,CA,high,"GLEIF registered address: CA (over GG,CH)",Salesforce-hosted portal,,0,Salesforce-hosted portal: https://parkland.secure.force.com/robots.txt
 patiencefruitco,patiencefruitco.com,CA,high,governing law: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot513521
+pawsenroute,pawsenroute.com,CA,high,governing law: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://pawsenroute.my.site.com/robots.txt
 peelregion,peelregion.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://peelregion.my.site.com/resident/s/
 petal-health,petal-health.com,CA,high,governing law: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot1088542
 pineapple-financial,pineapplefinancial.com,CA,high,GLEIF registered address: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/pineapple-financial/
@@ -407,9 +411,11 @@ prov,prov.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot ver
 qhrtechnologies,qhrtechnologies.com,CA,high,Wikidata HQ: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://qhrtechnologies.force.com/patient/s/article/Appointment-Booking-What-if-I-m-booking-on-behalf-of-my-dependent
 ramsoft,ramsoft.com,CA,high,GLEIF registered address: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot977263 || Salesforce-hosted portal: https://ramsoft.my.site.com/customers/s/login/?language=en_US
 rangerdesign,rangerdesign.com,CA,high,GLEIF registered address: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot925043 || Salesforce-hosted portal: https://rangerdesign.my.site.com/fusportal
+rbc-wealth-management,rbcwealthmanagement.com,CA,high,governing law: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/rbc-wealth-management/
 remax,remax.ca,CA,high,.ca country TLD,Pardot verification published,,0,"Pardot verification record in DNS: pardot863051 || Pardot verification record in DNS: pardot863051 || Pardot verification record in DNS: pardot882113,pardot899091"
 rentaladvisors,rentaladvisors.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://rentaladvisors.my.salesforce-sites.com/robots.txt
 rickhansen,rickhansen.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot808133
+rideco,rideco.com,CA,high,governing law: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://rideco.my.salesforce-sites.com/robots.txt
 riteroute,riteroute.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://riteroute.force.com/customerportal
 rmisp,rmisp.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://rmisp.force.com/ispc/s/article/ISPC106
 rocscience,rocscience.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot947462
@@ -419,6 +425,7 @@ rotman,rotman.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-
 royalcanincanada,,CA,high,GLEIF registered address: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://royalcanincanada.my.site.com/
 rtds,rtds.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot1043391
 rubiconpublishing,rubiconpublishing.com,CA,high,governing law: CA,Pardot verification published,,0,"Pardot verification record in DNS: pardot101482,pardot982932,pardot987573"
+rush,rush.com,CA,high,governing law: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/rush/
 safe,safe.com,CA,high,governing law: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot702933 || Salesforce-hosted portal: https://safe.secure.force.com/AnswersProfile?userId=005a00000099fGWAAY
 safer,safer.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://safer.my.site.com/courtappearance/robots.txt
 saje,saje.com,CA,high,Wikidata HQ: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/saje/
@@ -429,6 +436,7 @@ scaleai,scaleai.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pard
 schulich,schulich.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://schulich.my.salesforce-sites.com/robots.txt
 sedgwickcms,sedgwickcms.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://sedgwickcms.my.site.com/Adjusters/login
 seekda,seekda.com,CA,high,governing law: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot1028023
+senators,senators.com,CA,high,governing law: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/senators/
 sgws,sgws.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://sgws.force.com/robots.txt
 shackshine,shackshine.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot929163
 shakespearebythesea,shakespearebythesea.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://shakespearebythesea.secure.force.com/donate/?dfId=a0no0000005VrAoAAK
@@ -439,6 +447,7 @@ skywave,skywave.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Par
 slarc,slarc.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://slarc.my.site.com/events/s/volunteer-information
 solproperties,solproperties.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://solproperties.my.site.com/brokerRegistration/robots.txt
 soprema,soprema.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot569612 || Pardot verification record in DNS: pardot836843 || Pardot verification record in DNS: pardot982132
+sossafetymagazine,sossafetymagazine.com,CA,high,governing law: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot700543
 southwesterncollege,southwesterncollege.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://southwesterncollege.my.site.com/robots.txt
 specialolympics,specialolympics.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot1113932
 stackadapt,stackadapt.com,CA,high,GLEIF registered address: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot499541
@@ -464,6 +473,7 @@ tokiwa,tokiwa.ca,CA,high,.ca country TLD,Named by Salesforce,,0,Salesforce custo
 torontoglobal,torontoglobal.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot700883
 touchbistro,touchbistro.com,CA,high,GLEIF registered address: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/touchbistro/
 tourisme-monteregie,tourisme-monteregie.qc.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot1053723
+transpluscorp,transpluscorp.com,CA,high,governing law: CA,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://transpluscorp.my.site.com/CSTeam/robots.txt
 transportationchoices,transportationchoices.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://transportationchoices.secure.force.com/donations/CnP_PaaS_EVT__ExternalRegistrationPage?event_id=a282K000000xo6KQAQ
 trudellmed,trudellmed.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot323361
 truecontext,truecontext.com,CA,high,GLEIF registered address: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot182312
@@ -480,10 +490,12 @@ vibearts,vibearts.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pa
 videotron,videotron.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot893371
 visioncritical,visioncritical.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot677133
 vitalityenergy,vitalityenergy.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://vitalityenergy.force.com/robots.txt
+vortexcanada,vortexcanada.net,CA,high,governing law: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot781763
 wealthsimple,wealthsimple.com,CA,high,Wikidata HQ: CA,Named by Salesforce,,0,Salesforce customer story: https://www.salesforce.com/customer-stories/wealthsimple/
 worldgbc,worldgbc.org,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot1086713
 wow1day,wow1day.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot929163
 wycliffecollege,wycliffecollege.ca,CA,high,.ca country TLD,Pardot verification published,,0,Pardot verification record in DNS: pardot1083722
+xantrex,xantrex.com,CA,high,governing law: CA,Pardot verification published,,0,"Pardot verification record in DNS: pardot918163,pardot918183"
 xe,xe.com,CA,high,Wikidata HQ: CA,Pardot verification published,,0,Pardot verification record in DNS: pardot637751
 xpxp,xpxp.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://xpxp.lightning.force.com/robots.txt
 ymcaneo,ymcaneo.ca,CA,high,.ca country TLD,Salesforce-hosted portal,,0,Salesforce-hosted portal: https://ymcaneo.secure.force.com/Fundraising?mode=dm

@@ -69,6 +69,16 @@ def main():
                     dec += 1
                 w.writerow({"domain": d, "country": v,
                             "geo_confidence": conf, "geo_evidence": ev})
+            else:
+                # Record the attempt even though it produced nothing. Resume
+                # rebuilds its done-set from this file, so without this row
+                # every undecided domain is re-crawled on every resume - most
+                # of a run spent re-confirming that sites with no governing-law
+                # clause still have no governing-law clause. A blank country
+                # is ignored by merge_jurisdiction.py, so this costs nothing
+                # downstream.
+                w.writerow({"domain": d, "country": "",
+                            "geo_confidence": "", "geo_evidence": "no verdict"})
             if n % 50 == 0:
                 fh.flush()
                 el = time.time() - t0

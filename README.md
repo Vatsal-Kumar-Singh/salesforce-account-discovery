@@ -15,12 +15,21 @@ loudly as the ones that do.
 
 | | Count | What it is |
 |---|---:|---|
-| **Detected accounts** | **15,422** | Caught by the detector. Tier A 6,786 · B 776 · C 8,163 |
-| Named orgs | 8,267 | From public documents; names, not yet resolved to domains |
+| **Confirmed customers** | **24,125** | Every row carries a quotable artifact |
+| Detected accounts | 65,423 | Caught by the detector. Tier A 27,583 · B 3,122 · C 34,718 |
 | Ground truth | 856 | Known Salesforce customers, used to calibrate every layer |
 
-The 10M-domain sweep that produced the detections is **~3.6% complete**
-(360k scanned). See *Yield expectations* before extrapolating that number.
+The confirmed list deliberately excludes the SPF-only tier. Its evidence mix:
+
+| Evidence | Count |
+|---|---:|
+| Pardot verification published | 9,337 |
+| Org ID published | 7,372 |
+| Salesforce-hosted portal | 6,272 |
+| Named by Salesforce | 1,144 |
+
+The 10M-domain sweep that produced the detections is **~57% complete**
+(5.7M scanned). See *Yield expectations* before extrapolating that number.
 
 ---
 
@@ -74,6 +83,7 @@ ranked in the top 1M, halving for companies too obscure to rank at all.
 | `ats_detect.py` | Salesforce signal from public job postings (Workday/Greenhouse/Lever/Ashby). |
 | `calibrate.py` | Per-layer recall/precision against a ground-truth set. |
 | `resolve_slugs.py` | Company name/slug → verified domain. |
+| `apply_resolved_domains.py` | Replay cached slug→domain resolutions onto a rebuilt list. |
 | `run_sweep_10m.ps1` | Launch a long sweep detached so it survives the shell. |
 
 ```bash
@@ -120,15 +130,31 @@ Documented so nobody rebuilds them:
 
 ---
 
-## Two bugs worth knowing about
+## Bugs worth knowing about
 
-Both were found by measurement and both would have quietly poisoned the data:
+All of these were found by measurement, and every one of them failed
+*quietly* - a smaller number, never an error:
 
 1. **`mcsv.net` is Mailchimp, not Salesforce.** It was in the original
    fingerprint list and accounted for 57% of all control-group hits — roughly
    24,000 false rows per million domains swept.
 2. **`\bpardot\b` never matches `pardot954623=`** (no word boundary before a
    digit). That silently discarded the single best signal in the stack.
+3. **A Wikidata HQ table that was only a slice.** Rebuilding against it
+   produced *fewer* North American companies than the previous, smaller
+   list - which real data cannot do. It had no entry for `fedex.com`,
+   `nvidia.com` or `reddit.com`. Both tables are now cached in `data/`.
+4. **Slug-only rows lost their domains on every rebuild.** `resolve_slugs.py`
+   is far too slow to re-run, so its output was cached - but nothing read the
+   cache back, leaving 5,953 companies unlocatable rather than unlocated.
+5. **`RobotFileParser.read()` has no timeout.** A host that accepts the
+   connection and then says nothing blocks its thread forever, and robots is
+   checked before every fetch. In a 24-thread pool that is fatal, not slow:
+   the sweep did under 50 domains in 85 minutes while still burning CPU and
+   looking alive.
+6. **`--resume` only remembered successes.** Undecided domains were re-crawled
+   on every resume, so a restart spent most of its time re-confirming that
+   sites with no governing-law clause still have none.
 
 ---
 
@@ -156,8 +182,8 @@ and ZoomInfo actually source this) and every calibration run, is in
 ## Geography: which of them are North American
 
 A second, independent question: of the confirmed customers, which are
-headquartered in the US or Canada. Current answer: **2,346** (2,079 US,
-267 Canada), 2,333 of them high-confidence.
+headquartered in the US or Canada. Current answer: **5,521** (5,000 US,
+521 Canada), 5,496 of them high-confidence.
 
 ### The mistake worth not repeating
 
@@ -185,12 +211,23 @@ tagged Canadian based on their stylesheets.
 Registries record a *declared* headquarters, which is the distinction scraping
 could never make.
 
-| Source | Decided | Notes |
-|---|---:|---|
-| **TLD rules** | 2,636 | `.edu`/`.gov`/`.mil`/`.us` are US-administered; `.ca` is Canada; any other ccTLD rules NA out |
-| **Wikidata P159** | 1,888 | Literally "headquarters location". 100% correct on the ground-truth set at 80% coverage |
-| **GLEIF LEI registry** | 1,348 | Registered legal address for 3.5M entities. Reaches the mid-market Wikidata misses |
-| Jurisdiction scrape | in progress | Governing-law clause only, ~10% yield, 100% precision |
+Counts below are North American rows each source decided, in cascade order -
+every stage only sees what the previous one left undecided.
+
+| Source | US | CA | Notes |
+|---|---:|---:|---|
+| **TLD rules** | 430 | 247 | `.edu`/`.gov`/`.mil`/`.us` are US-administered; `.ca` is Canada; any other ccTLD rules NA out |
+| **Wikidata P159** | 2,290 | 157 | Literally "headquarters location". 100% correct on the ground-truth set |
+| **GLEIF LEI registry** | 621 | 58 | Registered legal address for 3.5M entities. Reaches the mid-market Wikidata misses |
+| **Jurisdiction scrape** | 1,659 | 59 | Governing-law clause in the terms. 18% yield over 11,862 domains |
+
+Canada leans on its ccTLD far harder than the US does: `.ca` is in real use,
+`.us` is not, so the US side rests mostly on Wikidata.
+
+The jurisdiction scrape's yield splits sharply by what kind of row it is
+looking at - 20.8% for DNS-detected companies, 12.3% for ones known only by
+a resolved portal slug. Smaller organisations publish less legal boilerplate,
+and the portal tier is mostly smaller organisations.
 
 The sources turned out to be complementary rather than redundant: Wikidata
 covers notable organisations, GLEIF covers the long tail, and they disagree
@@ -215,13 +252,19 @@ conflict rule is what took precision from 44% to 100%.
 
 ### Honest limit
 
-**2,346 is a floor, not a count.** 8,319 companies have no country yet: 4,543
-have a domain but appear in no registry (too small), and 3,776 never resolved
-to a domain at all. Absence from the North America file does not mean a
-company is outside North America.
+**5,521 is a floor, not a count.** 10,813 companies have no country yet:
+9,375 have a domain but appear in no registry and publish no governing-law
+clause, and 1,438 never resolved to a domain at all. A further 1,090 resolve
+to two or more countries and are reported `AMBIGUOUS_MULTI` rather than
+guessed. Absence from the North America file does not mean a company is
+outside North America.
 
 ```bash
-python scripts/geo_wikidata.py --in confirmed.csv --out geo.csv --hq wd_hq.csv
-python scripts/geo_gleif.py --zip gleif_lei2.zip --in geo.csv --out geo2.csv
-python scripts/make_na_workbook.py --in geo2.csv --out North-America.xlsx
+python scripts/apply_resolved_domains.py --in confirmed.csv --cache _slugs_resolved.json --out r.csv
+python scripts/geo_classify.py --in r.csv --out geo1.csv --stage 1
+python scripts/geo_wikidata.py --in geo1.csv --out geo2.csv --hq wd_hq.csv --country wd_country.csv
+python scripts/geo_gleif.py --zip gleif_lei2.zip --in geo2.csv --out geo3.csv
+python scripts/run_jurisdiction_sweep.py --in geo3.csv --out jur.csv --workers 24 --resume
+python scripts/merge_jurisdiction.py --geo geo3.csv --sweep jur.csv --out geo.csv
+python scripts/make_na_workbook.py --in geo.csv --out North-America.xlsx
 ```
