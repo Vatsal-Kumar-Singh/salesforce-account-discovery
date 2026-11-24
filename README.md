@@ -15,21 +15,26 @@ loudly as the ones that do.
 
 | | Count | What it is |
 |---|---:|---|
-| **Confirmed customers** | **24,125** | Every row carries a quotable artifact |
-| Detected accounts | 65,423 | Caught by the detector. Tier A 27,583 · B 3,122 · C 34,718 |
+| **Confirmed customers** | **37,568** | Every row carries a quotable artifact |
+| Detected accounts | 75,889 | Caught by the detector. Tier A 32,175 · B 3,568 · C 40,146 |
 | Ground truth | 856 | Known Salesforce customers, used to calibrate every layer |
 
 The confirmed list deliberately excludes the SPF-only tier. Its evidence mix:
 
 | Evidence | Count |
 |---|---:|
-| Pardot verification published | 9,337 |
-| Org ID published | 7,372 |
-| Salesforce-hosted portal | 6,272 |
-| Named by Salesforce | 1,144 |
+| Pardot verification published | 17,570 |
+| Org ID published | 12,879 |
+| Salesforce-hosted portal | 6,035 |
+| Named by Salesforce | 1,084 |
 
-The 10M-domain sweep that produced the detections is **~57% complete**
-(5.7M scanned). See *Yield expectations* before extrapolating that number.
+1,365 rows are corroborated by two or more independent sources.
+
+The 10M-domain sweep that produced the detections was stopped at **6,880,000
+scanned (69%)**, by which point the resolver was spending more time confirming
+dead domains than finding live ones - throughput fell from 156/s to 86/s while
+failures outnumbered hits nearly 2:1. The checkpoint is intact, so the back
+3.1M can be resumed. See *Yield expectations* before extrapolating.
 
 ---
 
@@ -182,8 +187,8 @@ and ZoomInfo actually source this) and every calibration run, is in
 ## Geography: which of them are North American
 
 A second, independent question: of the confirmed customers, which are
-headquartered in the US or Canada. Current answer: **5,521** (5,000 US,
-521 Canada), 5,496 of them high-confidence.
+headquartered in the US or Canada. Current answer: **7,789** (6,981 US,
+808 Canada), 7,761 of them high-confidence.
 
 ### The mistake worth not repeating
 
@@ -216,18 +221,21 @@ every stage only sees what the previous one left undecided.
 
 | Source | US | CA | Notes |
 |---|---:|---:|---|
-| **TLD rules** | 430 | 247 | `.edu`/`.gov`/`.mil`/`.us` are US-administered; `.ca` is Canada; any other ccTLD rules NA out |
-| **Wikidata P159** | 2,290 | 157 | Literally "headquarters location". 100% correct on the ground-truth set |
-| **GLEIF LEI registry** | 621 | 58 | Registered legal address for 3.5M entities. Reaches the mid-market Wikidata misses |
-| **Jurisdiction scrape** | 1,659 | 59 | Governing-law clause in the terms. 18% yield over 11,862 domains |
+| **TLD rules** | 484 | 411 | `.edu`/`.gov`/`.mil`/`.us` are US-administered; `.ca` is Canada; any other ccTLD rules NA out |
+| **Wikidata P159** | 2,525 | 184 | Literally "headquarters location". 100% correct on the ground-truth set |
+| **GLEIF LEI registry** | 983 | 103 | Registered legal address for 3.5M entities. Reaches the mid-market Wikidata misses |
+| **Jurisdiction scrape** | 2,989 | 110 | Governing-law clause in the terms. 22% verdict rate over 20,933 domains |
 
 Canada leans on its ccTLD far harder than the US does: `.ca` is in real use,
-`.us` is not, so the US side rests mostly on Wikidata.
+`.us` is not, so the US side rests mostly on the other three.
 
-The jurisdiction scrape's yield splits sharply by what kind of row it is
-looking at - 20.8% for DNS-detected companies, 12.3% for ones known only by
-a resolved portal slug. Smaller organisations publish less legal boilerplate,
-and the portal tier is mostly smaller organisations.
+**The cascade's centre of gravity moved as the list grew.** On the 24k list
+Wikidata was the largest single source; on this 37.5k one the jurisdiction
+scrape is. Wikidata's coverage fell from 11.3% of rows to 8.0% - not a
+regression, but the long tail arriving: the newest detections sit deeper in
+the Common Crawl ranking, and smaller companies are less likely to have a
+Wikidata entry than they are to publish a governing-law clause. Registry
+sources thin out as a list lengthens; scraped legal text does not.
 
 The sources turned out to be complementary rather than redundant: Wikidata
 covers notable organisations, GLEIF covers the long tail, and they disagree
@@ -252,9 +260,9 @@ conflict rule is what took precision from 44% to 100%.
 
 ### Honest limit
 
-**5,521 is a floor, not a count.** 10,813 companies have no country yet:
-9,375 have a domain but appear in no registry and publish no governing-law
-clause, and 1,438 never resolved to a domain at all. A further 1,090 resolve
+**7,789 is a floor, not a count.** 17,773 companies have no country yet:
+16,338 have a domain but appear in no registry and publish no governing-law
+clause, and 1,435 never resolved to a domain at all. A further 1,673 resolve
 to two or more countries and are reported `AMBIGUOUS_MULTI` rather than
 guessed. Absence from the North America file does not mean a company is
 outside North America.
