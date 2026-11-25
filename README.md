@@ -15,27 +15,31 @@ loudly as the ones that do.
 
 | | Count | What it is |
 |---|---:|---|
-| **Confirmed customers** | **42,217** | Every row carries a quotable artifact |
-| Detected accounts | 88,405 | Caught by the detector. Tier A 37,276 · B 4,062 · C 47,067 |
+| **Confirmed customers** | **43,005** | Every row carries a quotable artifact |
+| Detected accounts | 89,131 | Caught by the detector. Tier A 37,516 · B 4,097 · C 47,518 |
 | Ground truth | 856 | Known Salesforce customers, used to calibrate every layer |
 
 The confirmed list deliberately excludes the SPF-only tier. Its evidence mix:
 
 | Evidence | Count |
 |---|---:|
-| Pardot verification published | 20,288 |
-| Org ID published | 14,861 |
-| Salesforce-hosted portal | 5,996 |
-| Named by Salesforce | 1,072 |
+| Pardot verification published | 20,726 |
+| Org ID published | 15,216 |
+| Salesforce-hosted portal | 5,992 |
+| Named by Salesforce | 1,071 |
 
-1,457 rows are corroborated by two or more independent sources.
+1,463 rows are corroborated by two or more independent sources.
 
-The 10M-domain sweep stands at **9,320,000 scanned (93%)**, paused with its
-checkpoint intact. Yield decays with rank exactly as expected - the hit rate
-fell from 1.06% at 6M to 0.51% at 9M - but throughput does not: a fresh
-process held 135-160/s over the stretch where an older one had decayed to
-86/s, so slowdown is a property of the process, not of the domain list.
-See *Yield expectations* before extrapolating.
+The 10M-domain sweep is **complete: 10,000,000 of 10,000,000 scanned**. The
+universe is exhausted at this depth, so the confirmed list no longer grows by
+scanning further down the same ranked file.
+
+Yield decayed with rank exactly as predicted - the band hit rate fell from
+1.06% at 6M to 0.51% at 9M and 0.32% over the final 620k - but throughput did
+not: a fresh process held 135-160/s over the stretch where an older one had
+decayed to 86/s, so slowdown was a property of the process, not of the domain
+list. The last million domains cost about two hours and returned roughly
+3,000 detections. See *Yield expectations* before planning a deeper sweep.
 
 ---
 
@@ -113,7 +117,7 @@ importance, so the head is far richer than the tail:
 | 200k | ~12,000 | 22 min |
 | 1M | ~25,000 | 1.9 h |
 | 2M | ~34,000 | 3.8 h |
-| 10M | ~71,000 | 18.9 h |
+| 10M | ~71,000 projected / **89,131 actual** | 18.9 h |
 
 Hit rate runs 16% at rank 10k, 1.8% at rank 1M, and well under 1% past 5M.
 The fitted decay (`rate ≈ 7.2 × rank^-0.54`) independently reproduces the
@@ -189,8 +193,8 @@ and ZoomInfo actually source this) and every calibration run, is in
 ## Geography: which of them are North American
 
 A second, independent question: of the confirmed customers, which are
-headquartered in the US or Canada. Current answer: **8,291** (7,419 US,
-872 Canada), 8,263 of them high-confidence.
+headquartered in the US or Canada. Current answer: **8,353** (7,444 US,
+909 Canada), 8,326 of them high-confidence.
 
 ### The mistake worth not repeating
 
@@ -267,9 +271,9 @@ conflict rule is what took precision from 44% to 100%.
 
 ### Honest limit
 
-**8,291 is a floor, not a count.** 20,219 companies have no country yet:
-18,785 have a domain but appear in no registry and publish no governing-law
-clause, and 1,434 never resolved to a domain at all. A further 1,790 resolve
+**8,353 is a floor, not a count.** 20,575 companies have no country yet:
+19,141 have a domain but appear in no registry and publish no governing-law
+clause, and 1,434 never resolved to a domain at all. A further 1,802 resolve
 to two or more countries and are reported `AMBIGUOUS_MULTI` rather than
 guessed - RBC, for instance, ties across CA, DE and US in Wikidata. Absence from the North America file does not mean a company is
 outside North America.
