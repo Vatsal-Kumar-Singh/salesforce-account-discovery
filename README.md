@@ -90,6 +90,7 @@ ranked in the top 1M, halving for companies too obscure to rank at all.
 | `calibrate.py` | Per-layer recall/precision against a ground-truth set. |
 | `resolve_slugs.py` | Company name/slug → verified domain. |
 | `apply_resolved_domains.py` | Replay cached slug→domain resolutions onto a rebuilt list. |
+| `make_full_workbook.py` | Every confirmed customer in one sheet, with Region/Country filter columns. |
 | `run_sweep_10m.ps1` | Launch a long sweep detached so it survives the shell. |
 
 ```bash
@@ -281,4 +282,5 @@ python scripts/geo_gleif.py --zip gleif_lei2.zip --in geo2.csv --out geo3.csv
 python scripts/run_jurisdiction_sweep.py --in geo3.csv --out jur.csv --workers 24 --resume
 python scripts/merge_jurisdiction.py --geo geo3.csv --sweep jur.csv --out geo.csv
 python scripts/make_na_workbook.py --in geo.csv --out North-America.xlsx
+python scripts/make_full_workbook.py --in geo.csv --out All-Salesforce-Customers.xlsx
 ```
