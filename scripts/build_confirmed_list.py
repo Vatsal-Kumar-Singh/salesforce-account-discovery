@@ -43,10 +43,17 @@ def main():
         if not key:
             return
         r = acc.setdefault(key, {"company": "", "domain": "", "org_ids": set(),
-                                 "evidence": [], "sources": set()})
-        for f in ("company", "domain"):
-            if kw.get(f) and not r[f]:
-                r[f] = kw[f]
+                                 "evidence": [], "sources": set(),
+                                 "domains": set()})
+        if kw.get("domain"):
+            # Keep every domain, not just the first. A company detected at
+            # adidas.ae, adidas.at, adidas.be ... is one company, and merging
+            # it is right - but silently dropping the other domains threw away
+            # 11,980 real, evidenced targets, and campaigns are aimed at
+            # domains rather than at abstract companies.
+            r["domains"].add(kw["domain"].strip().lower())
+        if kw.get("company") and not r["company"]:
+            r["company"] = kw["company"]
         if kw.get("org_ids"):
             r["org_ids"] |= set(kw["org_ids"])
         if kw.get("evidence"):
@@ -131,12 +138,38 @@ def main():
             add(norm(dom.split(".")[0]), company=dom.split(".")[0], domain=dom,
                 evidence=row.get("evidence") or "", source=src)
 
+    # Generic TLDs first when a company has several domains. The primary
+    # domain feeds the geography cascade's TLD stage, so picking whichever
+    # happened to be seen first can assert a country outright: bmw.at would
+    # place BMW in Austria. A .com makes no geographic claim and leaves the
+    # question to the registry stages, which can actually answer it.
+    # Ranked, not merely split into generic and not. geo_classify already
+    # treats io/co/ai/app/dev/cloud as saying nothing geographically - they
+    # are ccTLDs (Colombia, BIOT, Anguilla) used generically - so none of them
+    # asserts a false country. But they still make poor primaries: sorting by
+    # length alone picked adidas.co over adidas.com. com/org/net first, then
+    # the other geographically-silent suffixes, then ccTLDs last.
+    SILENT = {"io", "co", "ai", "app", "dev", "cloud", "me", "tv", "cc"}
+    TLD_RANK = {"com": 0, "org": 1, "net": 2}
+
+    def primary(domains):
+        if not domains:
+            return ""
+        def score(d):
+            suffix = d.rsplit(".", 1)[-1]
+            rank = TLD_RANK.get(suffix, 3 if suffix in SILENT else 4)
+            return (rank, len(d), d)
+        return sorted(domains, key=score)[0]
+
     rows = []
     for key, r in acc.items():
         best = min(r["sources"], key=lambda s: CONF_ORDER.get(s, 9))
+        all_doms = sorted(r["domains"])
         rows.append({
             "company": r["company"],
-            "domain": r["domain"],
+            "domain": primary(r["domains"]),
+            "all_domains": ",".join(all_doms),
+            "domain_count": len(all_doms),
             "confidence": best,
             "independent_sources": len(r["sources"]),
             "salesforce_org_ids": ",".join(sorted(r["org_ids"])),
@@ -166,6 +199,11 @@ def main():
     print("  corroborated by 2+ sources       {:>7,}".format(multi))
     print("  with a published Org ID          {:>7,}".format(
         sum(1 for r in rows if r["org_count"])))
+    extra = sum(r["domain_count"] for r in rows if r["domain_count"] > 1)
+    multi = sum(1 for r in rows if r["domain_count"] > 1)
+    print("  holding more than one domain     {:>7,}".format(multi))
+    print("  domains carried in total         {:>7,}".format(
+        sum(r["domain_count"] for r in rows)))
 
 
 if __name__ == "__main__":

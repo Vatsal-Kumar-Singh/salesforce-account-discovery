@@ -109,8 +109,10 @@ SUSTAINED = 19
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--in", dest="inp", required=True,
-                    help="single-crawl export, both clients")
+    ap.add_argument("--in", dest="inp", required=True, action="append",
+                    help="crawl export(s); repeatable. Homepage and secondary-"
+                         "page exports are both read, and a domain found in "
+                         "either counts once.")
     ap.add_argument("--history",
                     help="multi-crawl export carrying months_seen/first_seen")
     ap.add_argument("--out", required=True)
@@ -131,7 +133,9 @@ def main():
                 if d:
                     hist[d] = r
 
-    rows = list(csv.DictReader(open(a.inp, encoding="utf-8-sig", errors="replace")))
+    rows = []
+    for path in a.inp:
+        rows.extend(csv.DictReader(open(path, encoding="utf-8-sig", errors="replace")))
     seen = {(r.get("domain") or "").strip().lower() for r in rows}
     for d, hr in hist.items():
         if d not in seen:
@@ -190,6 +194,14 @@ def main():
                     " + ".join(labels), url or dom,
                     " (desktop and mobile)" if clients == "2" else "", tenure),
             })
+
+    best = {}
+    rank_st = {"hosting": 0, "sustained": 1, "instrumentation": 2}
+    for r in out_rows:
+        prev = best.get(r["domain"])
+        if prev is None or rank_st.get(r["strength"], 9) < rank_st.get(prev["strength"], 9):
+            best[r["domain"]] = r
+    out_rows = list(best.values())
 
     out_rows.sort(key=lambda r: (
         0 if r["products"].startswith("Account Engagement") else 1,
