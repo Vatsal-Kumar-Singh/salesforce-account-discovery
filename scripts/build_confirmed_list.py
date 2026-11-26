@@ -17,7 +17,10 @@ Usage:
 import argparse, csv, os, re, sys
 
 CONF_ORDER = {"Org ID published": 0, "Pardot verification published": 1,
-              "Salesforce-hosted portal": 2, "Named by Salesforce": 3}
+              "Salesforce-hosted portal": 2, "Named by Salesforce": 3,
+              "Pardot tracker on page (HTTP Archive)": 4,
+              "Salesforce-hosted page (HTTP Archive)": 5,
+              "Salesforce product on page (HTTP Archive)": 6}
 
 
 def norm(s):
@@ -94,6 +97,31 @@ def main():
                 evidence="Salesforce customer story: "
                          "https://www.salesforce.com/customer-stories/{}/".format(slug),
                 source="Named by Salesforce")
+
+    # 4. HTTP Archive: what the homepage actually served to a real browser.
+    # A different evidence chain from DNS, not a bigger one - DNS sees what a
+    # company publishes about itself, this sees what its own traffic runs on.
+    # Ranked below the first three on purpose: it is a third party's runtime
+    # fingerprint rather than an identifier the company published, so it never
+    # overrides a stronger label on a domain both sources agree about.
+    p = os.path.join(D, "ha_salesforce_origins.csv")
+    if os.path.exists(p):
+        for row in csv.DictReader(open(p, encoding="utf-8", errors="replace")):
+            dom = (row.get("domain") or "").lower()
+            if not dom:
+                continue
+            # Ranked by measured marginal precision, not by guesswork: a
+            # Pardot tracker alone corroborates with DNS at 186x the base
+            # rate, Salesforce-served pages and the rest at ~30x.
+            prods = row.get("products") or ""
+            if "Account Engagement" in prods:
+                src = "Pardot tracker on page (HTTP Archive)"
+            elif row.get("strength") == "hosting":
+                src = "Salesforce-hosted page (HTTP Archive)"
+            else:
+                src = "Salesforce product on page (HTTP Archive)"
+            add(norm(dom.split(".")[0]), company=dom.split(".")[0], domain=dom,
+                evidence=row.get("evidence") or "", source=src)
 
     rows = []
     for key, r in acc.items():

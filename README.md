@@ -15,20 +15,34 @@ loudly as the ones that do.
 
 | | Count | What it is |
 |---|---:|---|
-| **Confirmed customers** | **43,005** | Every row carries a quotable artifact |
-| Detected accounts | 89,131 | Caught by the detector. Tier A 37,516 · B 4,097 · C 47,518 |
+| **Confirmed customers** | **91,300** | Every row carries a quotable artifact |
+| Detected accounts (DNS) | 89,131 | Caught by the detector. Tier A 37,516 · B 4,097 · C 47,518 |
+| HTTP Archive domains | 79,002 | Wappalyzer detections, after the rejected products are cut |
 | Ground truth | 856 | Known Salesforce customers, used to calibrate every layer |
 
 The confirmed list deliberately excludes the SPF-only tier. Its evidence mix:
 
-| Evidence | Count |
-|---|---:|
-| Pardot verification published | 20,726 |
-| Org ID published | 15,216 |
-| Salesforce-hosted portal | 5,992 |
-| Named by Salesforce | 1,071 |
+| Evidence | Count | Chain |
+|---|---:|---|
+| Salesforce product on page (HTTP Archive) | 34,536 | runtime |
+| Pardot verification published | 20,726 | DNS |
+| Org ID published | 15,216 | DNS |
+| Pardot tracker on page (HTTP Archive) | 12,125 | runtime |
+| Salesforce-hosted portal | 5,992 | crawl |
+| Salesforce-hosted page (HTTP Archive) | 1,634 | runtime |
+| Named by Salesforce | 1,071 | vendor |
 
-1,463 rows are corroborated by two or more independent sources.
+**24,884 rows are corroborated by two or more independent sources**, up from
+1,463 before HTTP Archive was added. That is the part worth noticing: the
+second chain did not only add 48,295 companies, it put independent evidence
+behind 23,421 that previously rested on a single DNS record.
+
+The rows are ordered so this is actionable rather than decorative - the
+`confidence` column separates all seven levels, so a campaign that needs
+self-declared evidence can filter to the DNS and portal tiers and ignore the
+rest. The 48,295 companies whose *best* evidence is HTTP Archive are real but
+weaker than an Org ID published in a company's own DNS, and the file says so
+on every row rather than averaging the distinction away.
 
 The 10M-domain sweep is **complete: 10,000,000 of 10,000,000 scanned**. The
 universe is exhausted at this depth, so the confirmed list no longer grows by
@@ -96,6 +110,9 @@ ranked in the top 1M, halving for companies too obscure to rank at all.
 | `apply_resolved_domains.py` | Replay cached slug→domain resolutions onto a rebuilt list. |
 | `make_full_workbook.py` | Every confirmed customer in one sheet, with Region/Country filter columns. |
 | `run_sweep_10m.ps1` | Launch a long sweep detached so it survives the shell. |
+| `bq_run.py` | Run a BigQuery SQL file to CSV. Prices every query with a free dry run first and refuses anything over `--max-gb`. |
+| `ha_ingest.py` | HTTP Archive export → confirmed-list source. Holds the per-product include/exclude decisions and the number behind each. |
+| `ha_corroborate.py` | Scores each detected product against the DNS ground truth. This is what caught Audience Studio. |
 
 ```bash
 pip install dnspython            # 50x faster DNS; without it you get 8 q/s
@@ -104,6 +121,78 @@ python scripts/sfdc_detect.py --domains bt.com accenture.com
 python scripts/cc_domain_universe.py --top 2000000 --out universe.txt
 python scripts/sfdc_detect.py --file universe.txt --out hits.csv --workers 80 --no-cnames
 ```
+
+---
+
+## HTTP Archive: a second, independent evidence chain
+
+The DNS sweep sees what a company publishes about itself. HTTP Archive sees
+what its homepage actually served to a real browser. Those are different
+questions, and the second one is free: the `httparchive.crawl.pages` table on
+BigQuery carries a Wappalyzer technology array for ~11.4M origins per crawl,
+and BigQuery's sandbox gives 1 TB of query processing a month with no billing
+account attached. The whole extraction cost about 45 GB.
+
+**Ask the table which products exist; do not type them from memory.** Pardot
+is carried as `Salesforce Marketing Cloud Account Engagement` - 90,442
+origins. A hand-written product list would have dropped every one of them
+without a word. `sql/01_discover_technologies.sql` exists for that reason.
+
+### Which products count, and the measurement behind it
+
+Each product was scored by restricting to domains where it was the *only*
+Salesforce detection **and** the 10M sweep had actually queried that domain,
+then asking what share publish Salesforce DNS records of their own. The
+control is the base rate: 0.38%, what a random swept domain scores.
+
+| Product | Solo domains | DNS-confirmed | vs base | Verdict |
+|---|---:|---:|---:|---|
+| Account Engagement (Pardot) | 17,019 | 70.2% | 186x | counted |
+| Salesforce (core) | 30,888 | 12.1% | 32x | counted |
+| Salesforce Desk | 1,391 | 10.8% | 29x | counted |
+| Interaction Studio | 968 | 3.7% | 10x | rejected |
+| Audience Studio | 1,530 | 0.5% | **1x** | rejected |
+| Marketing Cloud Email Studio | 8 | 0.0% | 0x | rejected |
+
+Commerce Cloud and Service Cloud appear on **zero** domains by themselves, so
+they never admit a row on their own evidence - they only label one already
+admitted. Heroku is excluded outright: Salesforce-owned, but sold and run
+standalone, and the obvious thing a naive "salesforce" filter sweeps up.
+
+**Audience Studio is the find.** 0.5% against a 0.38% base is chance. A
+`.krxd.net` beacon gets dropped onto a site by an ad partner or tag manager
+with no Salesforce relationship involved, and 1,530 domains would have entered
+the list on it alone. This is the SPF tier repeating - cut for matching 1.6%
+of a random control - and the only reason it was caught is that the marginal
+precision was measured instead of the mechanism being trusted.
+
+**One prior was wrong.** Salesforce Desk looked like a throwaway: Desk.com was
+retired in 2018, so a 2026 detection should be an abandoned embed. It scores
+29x base, level with core Salesforce. Whatever that rule matches, it lands on
+real customers, so it stays.
+
+### What these numbers do and do not say
+
+They measure **agreement with DNS, not precision**. DNS recall among real
+customers is only 45-65%, so disagreement can mean DNS is blind rather than
+HTTP Archive being wrong. Commerce Cloud is the clear case: it corroborates at
+just 3.8%, but the domains are Bata, Currys, Skechers, Michael Kors and Hot
+Topic - unmistakable Demandware storefronts, whose fingerprint is Salesforce's
+own infrastructure answering a request and cannot be faked or left behind by a
+stale embed. Low agreement there marks a DNS blind spot, which makes those
+rows more valuable, not less.
+
+So a signal was rejected only when it was **both** unconfirmed **and**
+mechanically explainable as something a non-customer can emit. Agreement alone
+was never enough to cut one.
+
+### Operational note
+
+The `bq` CLI submits jobs correctly - BigQuery finishes these in 12-25 seconds
+- then hangs before returning rows unless the query text is a byte-identical
+cache hit. Editing one comment in a `.sql` file misses the cache and the CLI
+stops returning anything, which is not a thing to build a pipeline on.
+`scripts/bq_run.py` uses the Python client instead and keeps the cost guard.
 
 ---
 
@@ -193,8 +282,8 @@ and ZoomInfo actually source this) and every calibration run, is in
 ## Geography: which of them are North American
 
 A second, independent question: of the confirmed customers, which are
-headquartered in the US or Canada. Current answer: **8,353** (7,444 US,
-909 Canada), 8,326 of them high-confidence.
+headquartered in the US or Canada. Current answer: **17,451** (15,443 US,
+2,008 Canada), 17,383 of them high-confidence.
 
 ### The mistake worth not repeating
 
@@ -269,11 +358,23 @@ conflict rule is what took precision from 44% to 100%.
 - **SEC EDGAR** — 4% name-match rate, and includes foreign filers (Komatsu,
   Shiseido), so each hit needs a second call to be usable.
 
+### A prediction that did not hold
+
+Going into the crawl over the HTTP Archive rows, the expectation was that the
+UNKNOWN share would rise: those companies skew smaller and less
+well-registered, so more of them should appear in no registry at all. It fell
+slightly instead - 47.8% unknown at 43,005 companies, 45.7% at 91,300 - and
+the jurisdiction crawl's decision rate went *up*, from 16% to a steady 19-20%
+across 20,493 domains. Scraped legal text scales with the list in a way
+registry coverage does not, and the effect was larger than the dilution from
+smaller companies. Worth remembering before sizing the next pass off an
+intuition about who is in the registries.
+
 ### Honest limit
 
-**8,353 is a floor, not a count.** 20,575 companies have no country yet:
-19,141 have a domain but appear in no registry and publish no governing-law
-clause, and 1,434 never resolved to a domain at all. A further 1,802 resolve
+**17,451 is a floor, not a count.** 41,735 companies have no country yet:
+40,319 have a domain but appear in no registry and publish no governing-law
+clause, and 1,416 never resolved to a domain at all. A further 3,248 resolve
 to two or more countries and are reported `AMBIGUOUS_MULTI` rather than
 guessed - RBC, for instance, ties across CA, DE and US in Wikidata. Absence from the North America file does not mean a company is
 outside North America.
