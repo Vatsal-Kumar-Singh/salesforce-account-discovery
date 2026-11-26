@@ -15,32 +15,33 @@ loudly as the ones that do.
 
 | | Count | What it is |
 |---|---:|---|
-| **Confirmed customers** | **91,300** | Every row carries a quotable artifact |
+| **Confirmed customers** | **115,257** | Every row carries a quotable artifact |
 | Detected accounts (DNS) | 89,131 | Caught by the detector. Tier A 37,516 · B 4,097 · C 47,518 |
-| HTTP Archive domains | 79,002 | Wappalyzer detections, after the rejected products are cut |
+| HTTP Archive domains | 110,448 | Wappalyzer detections over 24 monthly crawls, rejected products cut |
 | Ground truth | 856 | Known Salesforce customers, used to calibrate every layer |
 
 The confirmed list deliberately excludes the SPF-only tier. Its evidence mix:
 
 | Evidence | Count | Chain |
 |---|---:|---|
-| Salesforce product on page (HTTP Archive) | 34,536 | runtime |
+| Salesforce product, sustained 19+ crawls (HTTP Archive) | 24,496 | runtime |
+| Salesforce product on page (HTTP Archive) | 23,935 | runtime |
+| Pardot tracker on page (HTTP Archive) | 21,109 | runtime |
 | Pardot verification published | 20,726 | DNS |
 | Org ID published | 15,216 | DNS |
-| Pardot tracker on page (HTTP Archive) | 12,125 | runtime |
 | Salesforce-hosted portal | 5,992 | crawl |
-| Salesforce-hosted page (HTTP Archive) | 1,634 | runtime |
+| Salesforce-hosted page (HTTP Archive) | 2,712 | runtime |
 | Named by Salesforce | 1,071 | vendor |
 
-**24,884 rows are corroborated by two or more independent sources**, up from
+**29,598 rows are corroborated by two or more independent sources**, up from
 1,463 before HTTP Archive was added. That is the part worth noticing: the
 second chain did not only add 48,295 companies, it put independent evidence
-behind 23,421 that previously rested on a single DNS record.
+behind 28,135 that previously rested on a single DNS record.
 
 The rows are ordered so this is actionable rather than decorative - the
 `confidence` column separates all seven levels, so a campaign that needs
 self-declared evidence can filter to the DNS and portal tiers and ignore the
-rest. The 48,295 companies whose *best* evidence is HTTP Archive are real but
+rest. The 72,252 companies whose *best* evidence is HTTP Archive are real but
 weaker than an Org ID published in a company's own DNS, and the file says so
 on every row rather than averaging the distinction away.
 
@@ -318,8 +319,16 @@ and ZoomInfo actually source this) and every calibration run, is in
 ## Geography: which of them are North American
 
 A second, independent question: of the confirmed customers, which are
-headquartered in the US or Canada. Current answer: **17,451** (15,443 US,
-2,008 Canada), 17,383 of them high-confidence.
+headquartered in the US or Canada. Current answer: **38,999** (35,807 US,
+3,192 Canada).
+
+Read that number with its split, because the two halves are not equally
+solid: **16,202 carry a registry-declared country** (`geo_confidence = high`
+- a ccTLD, Wikidata P159, the GLEIF legal address, or a governing-law
+clause), and **22,797 were placed by CrUX traffic** (`medium`). The second
+group is an inference and roughly one in eleven of its US rows may be wrong.
+Filter on `geo_confidence` when a campaign needs certainty rather than
+reach.
 
 ### The mistake worth not repeating
 
@@ -462,9 +471,10 @@ intuition about who is in the registries.
 
 ### Honest limit
 
-**17,451 is a floor, not a count.** 41,735 companies have no country yet:
-40,319 have a domain but appear in no registry and publish no governing-law
-clause, and 1,416 never resolved to a domain at all. A further 3,248 resolve
+**38,999 is a floor, not a count.** 30,352 companies have no country yet:
+28,939 have a domain but appear in no registry, have no single-country traffic
+signature and publish no governing-law clause, and 1,413 never resolved to a
+domain at all. A further 3,181 resolve
 to two or more countries and are reported `AMBIGUOUS_MULTI` rather than
 guessed - RBC, for instance, ties across CA, DE and US in Wikidata. Absence from the North America file does not mean a company is
 outside North America.
