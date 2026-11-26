@@ -113,6 +113,9 @@ ranked in the top 1M, halving for companies too obscure to rank at all.
 | `bq_run.py` | Run a BigQuery SQL file to CSV. Prices every query with a free dry run first and refuses anything over `--max-gb`. |
 | `ha_ingest.py` | HTTP Archive export → confirmed-list source. Holds the per-product include/exclude decisions and the number behind each. |
 | `ha_corroborate.py` | Scores each detected product against the DNS ground truth. This is what caught Audience Studio. |
+| `bq_upload.py` | Load a local CSV into BigQuery so the big public tables can be joined against it. |
+| `geo_crux.py` | Place companies no registry lists, from the one country their traffic comes from. |
+| `geo_rdap_probe.py` | Measures whether RDAP is worth building. It is not - see below. |
 
 ```bash
 pip install dnspython            # 50x faster DNS; without it you get 8 q/s
@@ -193,6 +196,39 @@ The `bq` CLI submits jobs correctly - BigQuery finishes these in 12-25 seconds
 cache hit. Editing one comment in a `.sql` file misses the cache and the CLI
 stops returning anything, which is not a thing to build a pipeline on.
 `scripts/bq_run.py` uses the Python client instead and keeps the cost guard.
+
+---
+
+### Tenure: ask every crawl, not one
+
+There are 275 monthly crawls, 2011-06 through 2026-11. Querying one of them
+throws away the two things the rest are good for.
+
+Detections flicker - a tag that failed to render on crawl day was there the
+month before, and the site did not change. And tenure is a signal in its own
+right. Scored the same way as everything else, against the 0.38% base rate:
+
+| Monthly crawls seen in | Domains | DNS-confirmed | vs base |
+|---|---:|---:|---:|
+| 1 | 5,235 | 19.3% | 51x |
+| 2-3 | 6,326 | 20.5% | 54x |
+| 4-6 | 8,145 | 23.1% | 61x |
+| 7-12 | 14,363 | 22.9% | 61x |
+| 13-18 | 12,698 | 25.3% | 67x |
+| **19-24** | **63,488** | **38.5%** | **102x** |
+
+Monotonic, and useful at both ends. Above 19 crawls a detection is about twice
+as likely to be independently confirmed, which earns those rows their own
+confidence tier. Below it, the more important half: **a single sighting still
+scores 51x base**, so one-off detections are flickered renders rather than
+false positives, and cutting them would discard real customers to tidy up a
+number.
+
+A 24-month window estimated at 315 GB and billed **71 GB**. The dry-run figure
+is an upper bound that ignores cluster pruning, so it is useless for budgeting;
+measuring the ratio on a 3-month slice first (37.71 GB estimated, 8.44 GB
+billed) predicted the full run to within 1%. Measure the ratio before
+committing to a wide scan.
 
 ---
 
@@ -346,6 +382,60 @@ almost never.
 Registry verdicts always beat scraped ones, and any company resolving to two
 or more countries is reported `AMBIGUOUS_MULTI` rather than guessed. That
 conflict rule is what took precision from 44% to 100%.
+
+### Placing the companies no registry lists
+
+After TLD, Wikidata and GLEIF, ~67k confirmed customers still had no country.
+They are not foreign and not fake - they are small. A company too minor to
+appear in Wikidata, hold an LEI or publish a governing-law clause is invisible
+to every source the cascade had.
+
+**RDAP was the obvious next idea and it is dead.** A 200-domain probe:
+17% of domains returned a record at all, and **0% of those carried a country**.
+GDPR redaction has gutted it. Four minutes to establish, via
+`geo_rdap_probe.py`, which is why that script exists rather than a day of
+plumbing.
+
+**What worked was CrUX.** The Chrome UX Report publishes which countries an
+origin receives real Chrome traffic from. That is *not* a headquarters - a
+multinational has users everywhere, the same trap that resolved Stripe to
+Singapore. But an origin with measurable traffic in exactly **one** country is
+a different object, and for small businesses the audience and the company sit
+in the same place.
+
+Scored against rows Wikidata and GLEIF had already settled:
+
+| | Compared | Agreed |
+|---|---:|---:|
+| single-country origins | 7,536 | **97.0%** |
+| multi-country origins | 8,092 | 34.1% |
+
+The strict rule earns registry-grade precision; the loose one is a coin flip.
+Multi-country origins are discarded rather than resolved to their biggest
+market - the same choice that took geography precision from 44% to 100%.
+
+**The headline number was then checked for the obvious artifact.** A signal
+that simply answered "US" to everything would score well on a US-heavy test
+set and mislabel every small foreign company. Broken out by what the registry
+said:
+
+| Registry says | Compared | CrUX US | CrUX CA | CrUX other |
+|---|---:|---:|---:|---:|
+| NOT_NA | 16,750 | 618 | 23 | **16,109 (96.2%)** |
+| US | 6,668 | **6,510 (97.6%)** | 18 | 140 |
+| CA | 868 | 57 | **800 (92.2%)** | 11 |
+
+Not degenerate: it keeps 96% of non-North-American companies out, and the test
+set was 69% non-NA, so the 97% headline was if anything understated. Reading
+down the verdict column instead, **US calls are 90.6% precise** - the weakest
+of the three, because 618 non-NA companies have a mostly-American audience. So
+roughly one in eleven CrUX-placed US rows may be wrong. Those rows carry
+`geo_confidence = medium` and an evidence string naming CrUX, so they are
+filterable rather than silently mixed in with registry verdicts.
+
+The stage runs after every registry - a declared headquarters outranks an
+inference from traffic - but before the jurisdiction crawl, purely because it
+is free and instant and leaves the crawl far less to fetch.
 
 ### Dead ends, measured
 

@@ -20,7 +20,8 @@ CONF_ORDER = {"Org ID published": 0, "Pardot verification published": 1,
               "Salesforce-hosted portal": 2, "Named by Salesforce": 3,
               "Pardot tracker on page (HTTP Archive)": 4,
               "Salesforce-hosted page (HTTP Archive)": 5,
-              "Salesforce product on page (HTTP Archive)": 6}
+              "Salesforce product, sustained (HTTP Archive)": 6,
+              "Salesforce product on page (HTTP Archive)": 7}
 
 
 def norm(s):
@@ -114,10 +115,17 @@ def main():
             # Pardot tracker alone corroborates with DNS at 186x the base
             # rate, Salesforce-served pages and the rest at ~30x.
             prods = row.get("products") or ""
+            st = row.get("strength")
             if "Account Engagement" in prods:
                 src = "Pardot tracker on page (HTTP Archive)"
-            elif row.get("strength") == "hosting":
+            elif st == "hosting":
                 src = "Salesforce-hosted page (HTTP Archive)"
+            elif st == "sustained":
+                # Present in 19+ of 24 monthly crawls: 102x the base rate,
+                # against 51x for a single sighting. A fingerprint that
+                # survives two years of independent page loads is not an
+                # artifact of one bad render.
+                src = "Salesforce product, sustained (HTTP Archive)"
             else:
                 src = "Salesforce product on page (HTTP Archive)"
             add(norm(dom.split(".")[0]), company=dom.split(".")[0], domain=dom,

@@ -93,12 +93,26 @@ REJECTED = {
 }
 
 OUT_FIELDS = ["domain", "products", "strength", "best_rank", "clients",
-              "evidence_url", "evidence"]
+              "months_seen", "first_seen", "last_seen", "evidence_url", "evidence"]
+
+# Tenure threshold. Measured, like everything else here: DNS confirmation
+# climbs monotonically with the number of monthly crawls a detection appears
+# in - 19.3% at one crawl, 38.5% at 19-24. The break is put at 19 because that
+# is where the rate jumps rather than drifts (67x base below it, 102x above).
+#
+# The low end is the more interesting half of that result. A single-month
+# detection still scores 51x the base rate, so a one-off sighting is a
+# flickered render, not a false positive, and dropping those rows would throw
+# away real customers to tidy up a number.
+SUSTAINED = 19
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--in", dest="inp", required=True)
+    ap.add_argument("--in", dest="inp", required=True,
+                    help="single-crawl export, both clients")
+    ap.add_argument("--history",
+                    help="multi-crawl export carrying months_seen/first_seen")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
@@ -106,8 +120,27 @@ def main():
     rejected_only = 0
     rejected_hits, unknown = {}, {}
 
-    with open(a.inp, encoding="utf-8-sig", errors="replace") as fh:
-        for r in csv.DictReader(fh):
+    # Tenure, where the history pass saw the domain. The single-crawl export
+    # covers both desktop and mobile; the history pass is desktop-only, so
+    # neither is a superset and both are read.
+    hist = {}
+    if a.history:
+        with open(a.history, encoding="utf-8-sig", errors="replace") as fh:
+            for r in csv.DictReader(fh):
+                d = (r.get("domain") or "").strip().lower()
+                if d:
+                    hist[d] = r
+
+    rows = list(csv.DictReader(open(a.inp, encoding="utf-8-sig", errors="replace")))
+    seen = {(r.get("domain") or "").strip().lower() for r in rows}
+    for d, hr in hist.items():
+        if d not in seen:
+            rows.append({"domain": d, "technologies": hr.get("technologies"),
+                         "best_rank": hr.get("best_rank"),
+                         "sample_page": hr.get("sample_page"), "clients": ""})
+
+    if True:
+        for r in rows:
             dom = (r.get("domain") or "").strip().lower()
             if not dom or "." not in dom:
                 continue
@@ -130,16 +163,32 @@ def main():
             strength = "hosting" if "hosting" in strengths else "instrumentation"
             url = (r.get("sample_page") or "").strip()
             clients = (r.get("clients") or "").strip()
+            h = hist.get(dom) or {}
+            months = (h.get("months_seen") or "").strip()
+            first = (h.get("first_seen") or "").strip()
+            last = (h.get("last_seen") or "").strip()
+            if months.isdigit() and int(months) > 1:
+                tenure = " - seen in {} monthly crawls, {} to {}".format(
+                    months, first, last)
+            elif months:
+                tenure = " - seen in 1 monthly crawl ({})".format(first)
+            else:
+                tenure = ""
+            if strength != "hosting" and months.isdigit() and int(months) >= SUSTAINED:
+                strength = "sustained"
             out_rows.append({
                 "domain": dom,
                 "products": " + ".join(labels),
                 "strength": strength,
-                "best_rank": (r.get("best_rank") or "").strip(),
+                "best_rank": (r.get("best_rank") or h.get("best_rank") or "").strip(),
                 "clients": clients,
+                "months_seen": months,
+                "first_seen": first,
+                "last_seen": last,
                 "evidence_url": url,
-                "evidence": "HTTP Archive 2026-11-01 crawl detected {} on {}{}".format(
+                "evidence": "HTTP Archive detected {} on {}{}{}".format(
                     " + ".join(labels), url or dom,
-                    " (both desktop and mobile)" if clients == "2" else ""),
+                    " (desktop and mobile)" if clients == "2" else "", tenure),
             })
 
     out_rows.sort(key=lambda r: (
@@ -153,8 +202,12 @@ def main():
         w.writerows(out_rows)
 
     both = sum(1 for r in out_rows if r["clients"] == "2")
+    sus = sum(1 for r in out_rows if r["strength"] == "sustained")
+    one = sum(1 for r in out_rows if r["months_seen"] == "1")
     print("wrote {:,} domains -> {}".format(len(out_rows), a.out))
     print("  seen on both desktop and mobile  {:,}".format(both))
+    print("  sustained ({}+ monthly crawls)   {:,}".format(SUSTAINED, sus))
+    print("  seen in only one crawl           {:,}  (still 51x base - kept)".format(one))
     print("  dropped, only rejected signals   {:,}".format(rejected_only))
     if rejected_hits:
         print("\n  rejected signals seen (reason):")
