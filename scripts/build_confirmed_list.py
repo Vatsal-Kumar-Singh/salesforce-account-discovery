@@ -138,6 +138,85 @@ def main():
             add(norm(dom.split(".")[0]), company=dom.split(".")[0], domain=dom,
                 evidence=row.get("evidence") or "", source=src)
 
+    # ---------------------------------------------------------------
+    # Merge records that are provably the same Salesforce org.
+    #
+    # An Org ID is globally unique to one org, so two records carrying the
+    # same one are one customer however different their names look: TEGNA and
+    # its local stations, Gannett and its papers, Marriott and its brands.
+    # One org is one contract, one admin team and one renewal, so pitching
+    # them separately pitches the same account several times.
+    #
+    # Sharing is transitive - if A shares an org with B and B with C, all
+    # three are one cluster - so this is connected components, not pairs.
+    # That carries a risk worth naming: one wrong Org ID could chain hundreds
+    # of unrelated companies into a single blob. Measured before enabling,
+    # the largest component is 70 members and is genuinely one entity, so the
+    # risk did not materialise - but the size distribution is printed below
+    # so it cannot creep in unnoticed later.
+    keys = list(acc)
+    pos = {k: i for i, k in enumerate(keys)}
+    parent = list(range(len(keys)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(x, y):
+        rx, ry = find(x), find(y)
+        if rx != ry:
+            parent[rx] = ry
+
+    by_org = {}
+    for k in keys:
+        for oid in acc[k]["org_ids"]:
+            oid = (oid or "").strip()
+            if oid.startswith("00D") and len(oid) in (15, 18):
+                by_org.setdefault(oid, []).append(pos[k])
+    for members in by_org.values():
+        for j in members[1:]:
+            union(members[0], j)
+
+    comps = {}
+    for k in keys:
+        comps.setdefault(find(pos[k]), []).append(k)
+
+    merged_acc, absorbed, sizes = {}, 0, {}
+    for root, members in comps.items():
+        if len(members) == 1:
+            merged_acc[members[0]] = acc[members[0]]
+            continue
+        sizes[len(members)] = sizes.get(len(members), 0) + 1
+        absorbed += len(members) - 1
+        recs = [acc[m] for m in members]
+        # The parent usually holds the most orgs; ties go to the record with
+        # the most independent corroboration, then the shortest name.
+        rep_i = max(range(len(recs)), key=lambda i: (
+            len(recs[i]["org_ids"]), len(recs[i]["sources"]),
+            -len(recs[i]["company"] or "")))
+        rep = recs[rep_i]
+        out = {"company": rep["company"], "domain": rep["domain"],
+               "org_ids": set(), "evidence": [], "sources": set(),
+               "domains": set(),
+               "aka": sorted({r["company"] for r in recs
+                              if r["company"] and r["company"] != rep["company"]})}
+        for r in recs:
+            out["org_ids"] |= r["org_ids"]
+            out["sources"] |= r["sources"]
+            out["domains"] |= r["domains"]
+            out["evidence"].extend(r["evidence"])
+        merged_acc[members[rep_i]] = out
+
+    if absorbed:
+        print("merged same-org records: {:,} absorbed into {:,} clusters".format(
+            absorbed, len(sizes) and sum(sizes.values())))
+        print("  cluster sizes: " + ", ".join(
+            "{}x{}".format(k, v) for k, v in sorted(sizes.items())[:12]))
+        print("  largest cluster: {} members".format(max(sizes) if sizes else 0))
+    acc = merged_acc
+
     # Generic TLDs first when a company has several domains. The primary
     # domain feeds the geography cascade's TLD stage, so picking whichever
     # happened to be seen first can assert a country outright: bmw.at would
@@ -165,9 +244,11 @@ def main():
     for key, r in acc.items():
         best = min(r["sources"], key=lambda s: CONF_ORDER.get(s, 9))
         all_doms = sorted(r["domains"])
+        aka = r.get("aka") or []
         rows.append({
             "company": r["company"],
             "domain": primary(r["domains"]),
+            "also_known_as": ",".join(aka),
             "all_domains": ",".join(all_doms),
             "domain_count": len(all_doms),
             "confidence": best,

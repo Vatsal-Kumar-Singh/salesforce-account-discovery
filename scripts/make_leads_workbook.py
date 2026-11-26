@@ -70,6 +70,20 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 NAVY = "1F3864"
 WHITE = "FFFFFF"
 
+# Strict mode. "Sustained" is deliberately NOT here. It measures 38.5% DNS
+# agreement at 102x the base rate, which against a 45-65% DNS recall implies
+# roughly 70% precision - good, genuinely useful for reach, and not what
+# anyone should mean by high confidence on a sheet where every row is meant
+# to be safe to act on. It stays in the standard sheet.
+STRICT = {
+    "Org ID published",
+    "Pardot verification published",
+    "Salesforce-hosted portal",
+    "Named by Salesforce",
+    "Pardot tracker on page (HTTP Archive)",
+    "Salesforce-hosted page (HTTP Archive)",
+}
+
 SAFE = {
     "Org ID published",
     "Pardot verification published",
@@ -111,6 +125,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--strict", action="store_true",
+                    help="high confidence only: hard evidence, and a "
+                         "registry-declared country wherever one is claimed")
     a = ap.parse_args()
 
     allrows = list(csv.DictReader(open(a.inp, encoding="utf-8-sig")))
@@ -121,8 +138,27 @@ def main():
         except ValueError:
             return 0
 
+    tiers = STRICT if a.strict else SAFE
     rows = [r for r in allrows
-            if (r.get("confidence") in SAFE) or sources(r) >= 2]
+            if (r.get("confidence") in tiers) or sources(r) >= 2]
+
+    if a.strict:
+        # A country asserted from CrUX traffic is an inference - 90.6% precise
+        # on US calls, so about one row in eleven is wrong. That is fine for
+        # reach and not fine on a sheet whose whole claim is confidence, so a
+        # CrUX-placed row keeps its evidence and loses its country rather than
+        # being dropped: the lead is still real, its location merely unproven.
+        demoted = 0
+        for r in rows:
+            if r.get("geo_confidence") != "high" and r.get("country") not in (
+                    None, "", "UNKNOWN"):
+                r["country"] = "UNKNOWN"
+                r["geo_evidence"] = ("country not established by a registry "
+                                     "(was inferred from traffic)")
+                r["geo_confidence"] = ""
+                demoted += 1
+        print("  strict: {:,} rows kept as leads but with the country "
+              "withdrawn".format(demoted))
 
     # Org groups: rows provably sharing one Salesforce org.
     by_org = defaultdict(list)
