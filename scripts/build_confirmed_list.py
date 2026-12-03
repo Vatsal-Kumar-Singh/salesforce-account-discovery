@@ -62,7 +62,7 @@ def main():
             r["sources"].add(kw["source"])
 
     # 1. self-declared DNS records (tier A only - never the SPF-only rows)
-    p = os.path.join(D, "detected_accounts_partial.csv")
+    p = os.path.join(D, "detected_accounts.csv")
     if os.path.exists(p):
         for row in csv.DictReader(open(p, encoding="utf-8", errors="replace")):
             if row.get("tier") != "A":

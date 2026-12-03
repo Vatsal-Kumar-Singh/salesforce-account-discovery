@@ -31,7 +31,7 @@ changes nothing.
 
 Usage:
     python health_check.py --confirmed data/confirmed_salesforce_companies.csv \\
-        --detections data/detected_accounts_partial.csv \\
+        --detections data/detected_accounts.csv \\
         --ha data/ha_salesforce_origins.csv
 """
 import argparse

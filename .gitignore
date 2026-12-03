@@ -15,13 +15,16 @@ __pycache__/
 venv/
 .env
 
-# Intermediate cascade stages. The pipeline is reproducible from
-# confirmed_salesforce_companies.csv plus the scripts, so only the master
-# input and the final geo state are worth versioning.
+# Intermediate cascade stages. Each is a 30-40MB copy of the same 112,135
+# rows with one more column filled in, and only the LAST one is evidence of
+# anything - geo_complete.csv carries every verdict the earlier stages
+# produced. Versioning the rest costs ~150MB to record nothing new.
 data/geo_stage1.csv
 data/geo_resolved.csv
 data/geo_tld2.csv
 data/geo_with_resolved_domains.csv
 data/geo_final.csv
-data/_*
 data/geo_wd.csv
+data/geo_gleif.csv
+data/geo_crux.csv
+data/_*

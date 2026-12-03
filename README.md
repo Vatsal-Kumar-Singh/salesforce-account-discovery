@@ -117,6 +117,16 @@ ranked in the top 1M, halving for companies too obscure to rank at all.
 | `bq_upload.py` | Load a local CSV into BigQuery so the big public tables can be joined against it. |
 | `geo_crux.py` | Place companies no registry lists, from the one country their traffic comes from. |
 | `geo_rdap_probe.py` | Measures whether RDAP is worth building. It is not - see below. |
+| `build_confirmed_list.py` | Merges every source into the confirmed list. Holds the confidence ordering and the Org-ID entity merge. |
+| `health_check.py` | Audits the list for over-merge, under-merge, dropped domains and hollow rows. Changes nothing. |
+| `geo_classify.py` | Stage 1 of geography: TLD rules (`.ca`, `.gov`, `.edu`). Free and instant. |
+| `geo_wikidata.py` | Headquarters from Wikidata P159. |
+| `geo_gleif.py` | Registered legal address from the GLEIF LEI bulk file. |
+| `run_jurisdiction_sweep.py` | Fetches terms/privacy pages for a governing-law clause. Slow, resumable, last resort. |
+| `merge_jurisdiction.py` | Folds the sweep verdicts back into the geography state. |
+| `make_leads_workbook.py` | The actionable sheet. `--strict` keeps only self-declared evidence and registry-declared geography. |
+| `make_na_workbook.py` | The US/Canada subset, with both evidence chains carried per row. |
+| `gen_country_variants.py` | Generates national-domain candidates for the DNS detector. Measured and abandoned - see below. |
 
 ```bash
 pip install dnspython            # 50x faster DNS; without it you get 8 q/s
@@ -479,13 +489,31 @@ to two or more countries and are reported `AMBIGUOUS_MULTI` rather than
 guessed - RBC, for instance, ties across CA, DE and US in Wikidata. Absence from the North America file does not mean a company is
 outside North America.
 
+Run in this order. Each stage only looks at rows the one before it left
+`UNKNOWN`, so the slow network stages face a shrinking set - which is the whole
+reason the free registry lookups come first.
+
 ```bash
+# the list itself
+python scripts/build_confirmed_list.py          # all sources -> confirmed_salesforce_companies.csv
+python scripts/health_check.py --confirmed data/confirmed_salesforce_companies.csv     --detections data/detected_accounts.csv --ha data/ha_salesforce_origins.csv
+
+# geography, cheapest first
 python scripts/apply_resolved_domains.py --in confirmed.csv --cache _slugs_resolved.json --out r.csv
-python scripts/geo_classify.py --in r.csv --out geo1.csv --stage 1
+python scripts/geo_classify.py --in r.csv --out geo1.csv --stage 1          # TLD rules
 python scripts/geo_wikidata.py --in geo1.csv --out geo2.csv --hq wd_hq.csv --country wd_country.csv
 python scripts/geo_gleif.py --zip gleif_lei2.zip --in geo2.csv --out geo3.csv
-python scripts/run_jurisdiction_sweep.py --in geo3.csv --out jur.csv --workers 24 --resume
-python scripts/merge_jurisdiction.py --geo geo3.csv --sweep jur.csv --out geo.csv
-python scripts/make_na_workbook.py --in geo.csv --out North-America.xlsx
-python scripts/make_full_workbook.py --in geo.csv --out All-Salesforce-Customers.xlsx
+python scripts/geo_crux.py --in geo3.csv --crux _crux_verdicts.csv --out geo4.csv
+python scripts/run_jurisdiction_sweep.py --in geo4.csv --out jur.csv --workers 24 --resume
+python scripts/merge_jurisdiction.py --geo geo4.csv --sweep jur.csv --out data/geo_complete.csv
+
+# deliverables
+python scripts/make_leads_workbook.py --in data/geo_complete.csv --out Salesforce-Leads.xlsx
+python scripts/make_leads_workbook.py --in data/geo_complete.csv --strict     --out Salesforce-Leads-HighConfidence.xlsx
+python scripts/make_full_workbook.py --in data/geo_complete.csv --out All-Salesforce-Customers.xlsx
+python scripts/make_na_workbook.py   --in data/geo_complete.csv --out North-America.xlsx
 ```
+
+Only `confirmed_salesforce_companies.csv` and `geo_complete.csv` are versioned.
+The `geo1..geo4` stages are each a 35MB copy of the same rows with one more
+column filled in, so they are gitignored and rebuilt rather than stored.

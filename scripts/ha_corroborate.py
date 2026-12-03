@@ -25,7 +25,7 @@ tier, which matched 1.6% of a random control.
 
 Usage:
     python ha_corroborate.py --ha data/_ha_raw.csv \\
-        --detections data/detected_accounts_partial.csv \\
+        --detections data/detected_accounts.csv \\
         --universe <path to universe_10m.txt>
 """
 import argparse

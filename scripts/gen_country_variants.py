@@ -34,7 +34,7 @@ manufacture a false customer rather than merely a duplicate row.
 
 Usage:
     python gen_country_variants.py --confirmed data/confirmed_salesforce_companies.csv \\
-        --exclude data/detected_accounts_partial.csv --out candidates.txt --sample 3000
+        --exclude data/detected_accounts.csv --out candidates.txt --sample 3000
 """
 import argparse
 import csv
